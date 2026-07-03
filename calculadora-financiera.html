@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora Financiera</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0a0f1a;
+    --bg-teal:#0e2233;
+    --glass-bg:rgba(255,255,255,0.055);
+    --glass-bg-strong:rgba(255,255,255,0.09);
+    --glass-border:rgba(255,255,255,0.14);
+    --gold:#d4af37;
+    --gold-soft:#e8caa0;
+    --emerald:#34d399;
+    --text-primary:#f5f7fa;
+    --text-secondary:#93a1b5;
+    --text-faint:#5c6b82;
+    --danger:#f87171;
+    --radius-lg:22px;
+    --radius-md:14px;
+    --radius-sm:8px;
+    --font-display:'Fraunces', serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:var(--font-body);
+    color:var(--text-primary);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .stage{
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:28px 16px;
+    position:relative;
+    overflow:hidden;
+    background:
+      radial-gradient(1200px 700px at 12% 8%, rgba(212,175,55,0.10), transparent 60%),
+      radial-gradient(1000px 800px at 88% 92%, rgba(52,211,153,0.10), transparent 60%),
+      linear-gradient(160deg, var(--bg-deep), var(--bg-teal) 60%, var(--bg-deep));
+  }
+  .stage::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 42px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 42px);
+    mask-image:radial-gradient(circle at 50% 40%, black, transparent 75%);
+    pointer-events:none;
+  }
+
+  .modal{
+    position:relative;
+    width:100%;
+    max-width:1040px;
+    height:min(760px, 92dvh);
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    border-radius:var(--radius-lg);
+    backdrop-filter:blur(22px) saturate(150%);
+    -webkit-backdrop-filter:blur(22px) saturate(150%);
+    box-shadow:
+      0 40px 90px -20px rgba(0,0,0,0.65),
+      0 10px 30px -10px rgba(0,0,0,0.5),
+      inset 0 1px 0 rgba(255,255,255,0.08);
+    overflow:hidden;
+    display:flex;
+  }
+
+  .modal-inner{display:flex; width:100%; height:100%; min-height:0;}
+
+  /* ---------- RAIL ---------- */
+  .rail{
+    flex:0 0 240px;
+    background:rgba(0,0,0,0.18);
+    border-right:1px solid var(--glass-border);
+    padding:26px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    overflow-y:auto;
+  }
+  .rail-brand{margin-bottom:22px;}
+  .rail-eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.16em;
+    color:var(--gold-soft);
+    display:block;
+    margin-bottom:6px;
+  }
+  .rail-brand h1{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:24px;
+    margin:0;
+    line-height:1.1;
+  }
+
+  .rail-item{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    width:100%;
+    text-align:left;
+    background:transparent;
+    border:none;
+    color:var(--text-secondary);
+    padding:11px 12px;
+    border-radius:var(--radius-sm);
+    cursor:pointer;
+    font-family:var(--font-body);
+    font-size:14.5px;
+    font-weight:500;
+    transition:background .18s ease, color .18s ease;
+  }
+  .rail-item:hover{background:rgba(255,255,255,0.05); color:var(--text-primary);}
+  .rail-item.active{background:var(--glass-bg-strong); color:var(--text-primary);}
+  .rail-item.active .rail-num{color:var(--gold);}
+  .rail-num{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    color:var(--text-faint);
+    flex:0 0 auto;
+  }
+
+  .rail-sub{
+    display:none;
+    flex-direction:column;
+    gap:2px;
+    margin:2px 0 6px 14px;
+    padding-left:12px;
+    border-left:1px solid var(--glass-border);
+  }
+  .rail.mod-amortizacion .rail-sub{display:flex;}
+  .rail-subitem{
+    text-align:left;
+    background:transparent;
+    border:none;
+    color:var(--text-faint);
+    padding:8px 10px;
+    border-radius:var(--radius-sm);
+    cursor:pointer;
+    font-family:var(--font-body);
+    font-size:13px;
+    transition:background .18s ease, color .18s ease;
+  }
+  .rail-subitem:hover{color:var(--text-primary); background:rgba(255,255,255,0.04);}
+  .rail-subitem.active{color:var(--emerald); font-weight:600;}
+
+  /* ---------- CONTENT ---------- */
+  .content{flex:1; min-width:0; overflow-y:auto; padding:30px 34px 40px;}
+  .panel{display:none;}
+  .panel.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  .panel-head{margin-bottom:22px;}
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--gold-soft);
+    text-transform:uppercase;
+  }
+  .panel-head h2{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:27px;
+    margin:6px 0 0;
+  }
+
+  .field-group{margin-bottom:18px;}
+  label{
+    display:block;
+    font-size:12.5px;
+    color:var(--text-secondary);
+    margin-bottom:6px;
+    font-weight:500;
+  }
+  select, input[type="number"]{
+    width:100%;
+    background:rgba(0,0,0,0.22);
+    border:1px solid var(--glass-border);
+    color:var(--text-primary);
+    border-radius:var(--radius-sm);
+    padding:11px 12px;
+    font-family:var(--font-mono);
+    font-size:14.5px;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  select{font-family:var(--font-body); cursor:pointer;}
+  input[type="number"]::placeholder{color:var(--text-faint); font-family:var(--font-body);}
+  select:focus-visible, input:focus-visible, button:focus-visible{
+    outline:2px solid var(--emerald);
+    outline-offset:2px;
+  }
+  input:disabled{
+    opacity:0.35;
+    background:rgba(0,0,0,0.35);
+    cursor:not-allowed;
+  }
+
+  .inputs-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px 16px;
+    margin-bottom:20px;
+  }
+  .inputs-grid-3{grid-template-columns:repeat(3,1fr);}
+  .field small{
+    display:block;
+    color:var(--text-faint);
+    font-size:11px;
+    margin-top:4px;
+  }
+
+  .actions{display:flex; gap:10px; margin-bottom:22px;}
+  button.btn-primary, button.btn-ghost{
+    font-family:var(--font-body);
+    font-size:14px;
+    font-weight:600;
+    padding:11px 20px;
+    border-radius:999px;
+    cursor:pointer;
+    border:1px solid transparent;
+    transition:transform .12s ease, background .15s ease, border-color .15s ease;
+  }
+  button.btn-primary{
+    background:linear-gradient(135deg, var(--gold), #b9902a);
+    color:#1a1406;
+  }
+  button.btn-primary:hover{transform:translateY(-1px);}
+  button.btn-ghost{
+    background:transparent;
+    border-color:var(--glass-border);
+    color:var(--text-secondary);
+  }
+  button.btn-ghost:hover{color:var(--text-primary); border-color:var(--text-secondary);}
+
+  /* ---------- RESULT "RECEIPT" ---------- */
+  .result{
+    display:none;
+    position:relative;
+    background:rgba(0,0,0,0.28);
+    border:1px solid var(--glass-border);
+    border-radius:var(--radius-md);
+    padding:20px 20px 18px;
+    margin-top:4px;
+  }
+  .result.visible{display:block; animation:fadeIn .3s ease;}
+  .result::before{
+    content:"";
+    position:absolute;
+    top:-1px; left:14px; right:14px; height:1px;
+    background-image:radial-gradient(circle, rgba(0,0,0,0.55) 2px, transparent 2.2px);
+    background-size:10px 10px;
+    background-position:center;
+  }
+  .result-eyebrow{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--emerald);
+    margin-bottom:8px;
+  }
+  .result-name{
+    font-family:var(--font-display);
+    font-size:18px;
+    font-weight:600;
+    margin-bottom:10px;
+  }
+  .result-formula{
+    font-family:var(--font-mono);
+    font-size:13px;
+    color:var(--gold-soft);
+    margin-bottom:6px;
+  }
+  .result-sub{
+    font-family:var(--font-mono);
+    font-size:12.5px;
+    color:var(--text-secondary);
+    margin-bottom:12px;
+    word-break:break-word;
+  }
+  .result-value{
+    font-family:var(--font-mono);
+    font-size:22px;
+    font-weight:600;
+    color:var(--text-primary);
+    border-top:1px dashed var(--glass-border);
+    padding-top:12px;
+  }
+  .result-alt{
+    font-family:var(--font-mono);
+    font-size:13px;
+    color:var(--text-secondary);
+    margin-top:4px;
+  }
+  .result-error{
+    font-family:var(--font-body);
+    font-size:13.5px;
+    color:var(--danger);
+  }
+
+  /* ---------- TABLE ---------- */
+  .table-wrap{margin-top:22px; overflow-x:auto; border-radius:var(--radius-md); border:1px solid var(--glass-border);}
+  table.ledger-table{
+    width:100%;
+    border-collapse:collapse;
+    font-family:var(--font-mono);
+    font-size:13px;
+    min-width:520px;
+  }
+  table.ledger-table thead th{
+    text-align:right;
+    padding:12px 14px;
+    background:rgba(0,0,0,0.3);
+    color:var(--gold-soft);
+    font-size:10.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    font-weight:600;
+  }
+  table.ledger-table thead th:first-child, table.ledger-table td:first-child{text-align:left;}
+  table.ledger-table td{
+    padding:10px 14px;
+    text-align:right;
+    border-top:1px solid rgba(255,255,255,0.06);
+  }
+  table.ledger-table tbody tr:nth-child(odd){background:rgba(255,255,255,0.02);}
+  table.ledger-table tr.row-initial{color:var(--text-faint);}
+  table.ledger-table tr.row-total{
+    font-weight:700;
+    color:var(--emerald);
+    border-top:1px solid var(--glass-border);
+  }
+  table.ledger-table tr.row-total td{border-top:1px solid var(--glass-border);}
+
+  /* ---------- SCROLLBARS ---------- */
+  .content::-webkit-scrollbar, .rail::-webkit-scrollbar, .table-wrap::-webkit-scrollbar{width:8px; height:8px;}
+  .content::-webkit-scrollbar-thumb, .rail::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.14); border-radius:8px;}
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 760px){
+    .stage{padding:0;}
+    .modal{height:100dvh; border-radius:0; max-width:100%;}
+    .modal-inner{flex-direction:column;}
+    .rail{
+      flex:0 0 auto;
+      flex-direction:row;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:6px;
+      padding:16px;
+      border-right:none;
+      border-bottom:1px solid var(--glass-border);
+      overflow-x:auto;
+    }
+    .rail-brand{margin:0 8px 0 0;}
+    .rail-brand h1{font-size:18px;}
+    .rail-item{width:auto; padding:8px 12px; white-space:nowrap;}
+    .rail-sub{
+      flex-direction:row;
+      margin:4px 0 0;
+      padding-left:0;
+      border-left:none;
+      width:100%;
+      flex-wrap:wrap;
+    }
+    .content{padding:22px 18px 30px;}
+    .inputs-grid, .inputs-grid-3{grid-template-columns:1fr 1fr;}
+  }
+  @media (max-width: 420px){
+    .inputs-grid, .inputs-grid-3{grid-template-columns:1fr;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="modal">
+    <div class="modal-inner">
+
+      <nav class="rail mod-descuento" id="rail">
+        <div class="rail-brand">
+          <span class="rail-eyebrow">FINANZAS</span>
+          <h1>Calculadora</h1>
+        </div>
+        <button class="rail-item active" data-module="descuento">
+          <span class="rail-num">01</span><span class="rail-label">Descuento Comercial</span>
+        </button>
+        <button class="rail-item" data-module="interes">
+          <span class="rail-num">02</span><span class="rail-label">Interés Compuesto</span>
+        </button>
+        <button class="rail-item" data-module="amortizacion">
+          <span class="rail-num">03</span><span class="rail-label">Sist. de Amortización</span>
+        </button>
+        <div class="rail-sub">
+          <button class="rail-subitem active" data-sub="frances">3.1 Francés</button>
+          <button class="rail-subitem" data-sub="aleman">3.2 Alemán</button>
+          <button class="rail-subitem" data-sub="ingles">3.3 Inglés</button>
+        </div>
+      </nav>
+
+      <div class="content">
+
+        <!-- MODULE 1: DESCUENTO COMERCIAL -->
+        <section class="panel active" id="panel-descuento">
+          <div class="panel-head">
+            <span class="eyebrow">01 · Descuento Comercial o Bancario</span>
+            <h2>Descuento Comercial</h2>
+          </div>
+
+          <div class="field-group">
+            <label for="desc-target">¿Qué desea calcular?</label>
+            <select id="desc-target">
+              <option value="D">D — Descuento</option>
+              <option value="i">i — Tasa de descuento</option>
+              <option value="h">h — Tiempo</option>
+              <option value="N">N (Cₙ) — Valor Nominal</option>
+              <option value="V">V (C₀) — Valor Real o Actual</option>
+            </select>
+          </div>
+
+          <div class="inputs-grid">
+            <div class="field">
+              <label for="desc-V">C₀ (V) — Valor Real o Actual</label>
+              <input type="number" step="any" id="desc-V" placeholder="ej: 9500">
+            </div>
+            <div class="field">
+              <label for="desc-N">Cₙ (N) — Valor Nominal</label>
+              <input type="number" step="any" id="desc-N" placeholder="ej: 10000">
+            </div>
+            <div class="field">
+              <label for="desc-i">i — Tasa de descuento</label>
+              <input type="number" step="any" id="desc-i" placeholder="ej: 0.05">
+              <small>En decimal (0.05 = 5%)</small>
+            </div>
+            <div class="field">
+              <label for="desc-D">I (D) — Descuento</label>
+              <input type="number" step="any" id="desc-D" placeholder="ej: 500">
+            </div>
+            <div class="field">
+              <label for="desc-h">h — Tiempo</label>
+              <input type="number" step="any" id="desc-h" placeholder="ej: 1">
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn-primary" id="desc-calc">Calcular</button>
+            <button class="btn-ghost" id="desc-clear">Limpiar</button>
+          </div>
+
+          <div class="result" id="desc-result"></div>
+        </section>
+
+        <!-- MODULE 2: INTERES COMPUESTO -->
+        <section class="panel" id="panel-interes">
+          <div class="panel-head">
+            <span class="eyebrow">02 · Interés Compuesto</span>
+            <h2>Interés Compuesto</h2>
+          </div>
+
+          <div class="field-group">
+            <label for="int-target">¿Qué desea calcular?</label>
+            <select id="int-target">
+              <option value="CN">Cₙ — Monto</option>
+              <option value="C0">C₀ — Capital Inicial</option>
+              <option value="i">i — Tasa de interés</option>
+              <option value="I">I — Interés</option>
+              <option value="h">h — Tiempo</option>
+            </select>
+          </div>
+
+          <div class="inputs-grid">
+            <div class="field">
+              <label for="int-C0">C₀ — Capital Inicial</label>
+              <input type="number" step="any" id="int-C0" placeholder="ej: 10000">
+            </div>
+            <div class="field">
+              <label for="int-CN">Cₙ — Monto</label>
+              <input type="number" step="any" id="int-CN" placeholder="ej: 12155">
+            </div>
+            <div class="field">
+              <label for="int-i">i — Tasa de interés</label>
+              <input type="number" step="any" id="int-i" placeholder="ej: 0.05">
+              <small>En decimal (0.05 = 5%)</small>
+            </div>
+            <div class="field">
+              <label for="int-I">I — Interés</label>
+              <input type="number" step="any" id="int-I" placeholder="ej: 2155">
+            </div>
+            <div class="field">
+              <label for="int-h">h — Tiempo</label>
+              <input type="number" step="any" id="int-h" placeholder="ej: 4">
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn-primary" id="int-calc">Calcular</button>
+            <button class="btn-ghost" id="int-clear">Limpiar</button>
+          </div>
+
+          <div class="result" id="int-result"></div>
+        </section>
+
+        <!-- MODULE 3: SISTEMAS DE AMORTIZACION -->
+        <section class="panel" id="panel-amortizacion">
+          <div class="panel-head">
+            <span class="eyebrow">03 · Sistemas de Amortización</span>
+            <h2 id="amort-title">Sistema Francés</h2>
+          </div>
+
+          <div class="inputs-grid inputs-grid-3">
+            <div class="field">
+              <label for="amort-S">C₀ — Capital Inicial (S)</label>
+              <input type="number" step="any" id="amort-S" placeholder="ej: 100000">
+            </div>
+            <div class="field">
+              <label for="amort-TNA">i — TNA (tasa nominal anual)</label>
+              <input type="number" step="any" id="amort-TNA" placeholder="ej: 0.60">
+              <small>En decimal (0.60 = 60% anual)</small>
+            </div>
+            <div class="field">
+              <label for="amort-n">h — Número de cuotas (n)</label>
+              <input type="number" step="1" min="1" id="amort-n" placeholder="ej: 12">
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn-primary" id="amort-calc">Generar tabla</button>
+            <button class="btn-ghost" id="amort-clear">Limpiar</button>
+          </div>
+
+          <div class="result" id="amort-summary"></div>
+          <div class="table-wrap" id="amort-table-wrap"></div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  // ---------- HELPERS ----------
+  function num(id){
+    const v = document.getElementById(id).value.trim().replace(',', '.');
+    return v === '' ? NaN : parseFloat(v);
+  }
+  function fmt(n, decimals){
+    decimals = decimals === undefined ? 4 : decimals;
+    if(n === null || n === undefined || isNaN(n)) return '—';
+    return n.toLocaleString('es-AR', {minimumFractionDigits: Math.min(2, decimals), maximumFractionDigits: decimals});
+  }
+  function pct(n, decimals){
+    decimals = decimals === undefined ? 2 : decimals;
+    if(isNaN(n)) return '—';
+    return (n*100).toLocaleString('es-AR', {minimumFractionDigits: decimals, maximumFractionDigits: decimals}) + '%';
+  }
+
+  // ---------- NAVIGATION ----------
+  const rail = document.getElementById('rail');
+  document.querySelectorAll('.rail-item').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const mod = btn.dataset.module;
+      document.querySelectorAll('.rail-item').forEach(b=>b.classList.toggle('active', b===btn));
+      document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id === 'panel-'+mod));
+      rail.className = 'rail mod-'+mod;
+    });
+  });
+
+  const systemNames = {frances:'Sistema Francés', aleman:'Sistema Alemán', ingles:'Sistema Inglés (Británico)'};
+  let currentSystem = 'frances';
+  document.querySelectorAll('.rail-subitem').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.rail-subitem').forEach(b=>b.classList.toggle('active', b===btn));
+      currentSystem = btn.dataset.sub;
+      document.getElementById('amort-title').textContent = systemNames[currentSystem];
+    });
+  });
+
+  // ---------- ENTER KEY TRIGGERS CALCULATE ----------
+  function bindEnter(panelId, buttonId){
+    document.getElementById(panelId).addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter' && e.target.tagName !== 'BUTTON'){
+        e.preventDefault();
+        document.getElementById(buttonId).click();
+      }
+    });
+  }
+  bindEnter('panel-descuento','desc-calc');
+  bindEnter('panel-interes','int-calc');
+  bindEnter('panel-amortizacion','amort-calc');
+
+  // ---------- MODULE 1: DESCUENTO COMERCIAL ----------
+  const descFieldMap = {D:'desc-D', i:'desc-i', h:'desc-h', N:'desc-N', V:'desc-V'};
+  function updateDescDisabled(){
+    const target = document.getElementById('desc-target').value;
+    Object.values(descFieldMap).forEach(id=> document.getElementById(id).disabled = false);
+    const el = document.getElementById(descFieldMap[target]);
+    el.disabled = true;
+    el.value = '';
+  }
+  document.getElementById('desc-target').addEventListener('change', updateDescDisabled);
+  updateDescDisabled();
+
+  function calcDescuento(target, V, N, D, i, h){
+    switch(target){
+      case 'D': {
+        if([N,i,h].some(isNaN)) return {error:'Ingresá N (Cₙ), i y h para calcular D.'};
+        const result = N*i*h;
+        return {result, name:'DESCUENTO', symbol:'D', symbolic:'D = N · i · h',
+          substitution:`D = ${fmt(N)} · ${fmt(i)} · ${fmt(h)}`};
+      }
+      case 'i': {
+        if([D,N,h].some(isNaN)) return {error:'Ingresá D (I), N (Cₙ) y h para calcular i.'};
+        const result = D/(N*h);
+        return {result, name:'TASA DE DESCUENTO', symbol:'i', symbolic:'i = D / (N · h)',
+          substitution:`i = ${fmt(D)} / (${fmt(N)} · ${fmt(h)})`};
+      }
+      case 'h': {
+        if([D,N,i].some(isNaN)) return {error:'Ingresá D (I), N (Cₙ) e i para calcular h.'};
+        const result = D/(N*i);
+        return {result, name:'TIEMPO', symbol:'h', symbolic:'h = D / (N · i)',
+          substitution:`h = ${fmt(D)} / (${fmt(N)} · ${fmt(i)})`};
+      }
+      case 'N': {
+        if(![D,i,h].some(isNaN)){
+          const result = D/(i*h);
+          return {result, name:'VALOR NOMINAL', symbol:'N (Cₙ)', symbolic:'N = D / (i · h)',
+            substitution:`N = ${fmt(D)} / (${fmt(i)} · ${fmt(h)})`};
+        }
+        if(![V,i,h].some(isNaN)){
+          const result = V/(1-i*h);
+          return {result, name:'VALOR NOMINAL', symbol:'N (Cₙ)', symbolic:'N = V / (1 - i · h)',
+            substitution:`N = ${fmt(V)} / (1 - ${fmt(i)} · ${fmt(h)})`};
+        }
+        return {error:'Ingresá D (I) o V (C₀), junto con i y h, para calcular N.'};
+      }
+      case 'V': {
+        if([N,i,h].some(isNaN)) return {error:'Ingresá N (Cₙ), i y h para calcular V.'};
+        const result = N*(1-i*h);
+        return {result, name:'VALOR REAL O ACTUAL', symbol:'V (C₀)', symbolic:'V = N · (1 - i · h)',
+          substitution:`V = ${fmt(N)} · (1 - ${fmt(i)} · ${fmt(h)})`};
+      }
+    }
+  }
+
+  function renderResult(containerId, res, isRate){
+    const el = document.getElementById(containerId);
+    if(res.error){
+      el.innerHTML = `<div class="result-error">${res.error}</div>`;
+      el.classList.add('visible');
+      return;
+    }
+    const altPct = isRate ? `<div class="result-alt">≈ ${pct(res.result)}</div>` : '';
+    el.innerHTML = `
+      <div class="result-eyebrow">Resultado</div>
+      <div class="result-name">${res.name}</div>
+      <div class="result-formula">${res.symbolic}</div>
+      <div class="result-sub">${res.substitution}</div>
+      <div class="result-value">${res.symbol} = ${fmt(res.result)}</div>
+      ${altPct}
+    `;
+    el.classList.add('visible');
+  }
+
+  document.getElementById('desc-calc').addEventListener('click', ()=>{
+    const target = document.getElementById('desc-target').value;
+    const V=num('desc-V'), N=num('desc-N'), i=num('desc-i'), D=num('desc-D'), h=num('desc-h');
+    const res = calcDescuento(target, V, N, D, i, h);
+    renderResult('desc-result', res, target==='i');
+  });
+
+  document.getElementById('desc-clear').addEventListener('click', ()=>{
+    Object.values(descFieldMap).forEach(id=> document.getElementById(id).value = '');
+    updateDescDisabled();
+    const el = document.getElementById('desc-result');
+    el.classList.remove('visible'); el.innerHTML='';
+  });
+
+  // ---------- MODULE 2: INTERES COMPUESTO ----------
+  const intFieldMap = {CN:'int-CN', C0:'int-C0', i:'int-i', I:'int-I', h:'int-h'};
+  function updateIntDisabled(){
+    const target = document.getElementById('int-target').value;
+    Object.values(intFieldMap).forEach(id=> document.getElementById(id).disabled = false);
+    const el = document.getElementById(intFieldMap[target]);
+    el.disabled = true;
+    el.value = '';
+  }
+  document.getElementById('int-target').addEventListener('change', updateIntDisabled);
+  updateIntDisabled();
+
+  function calcInteres(target, C0, CN, i, I, h){
+    switch(target){
+      case 'CN': {
+        if([C0,i,h].some(isNaN)) return {error:'Ingresá C₀, i y h para calcular Cₙ.'};
+        const result = C0*Math.pow(1+i,h);
+        return {result, name:'MONTO', symbol:'Cₙ', symbolic:'Cₙ = C₀ · (1+i)^h',
+          substitution:`Cₙ = ${fmt(C0)} · (1+${fmt(i)})^${fmt(h)}`};
+      }
+      case 'C0': {
+        if([CN,i,h].some(isNaN)) return {error:'Ingresá Cₙ, i y h para calcular C₀.'};
+        const result = CN/Math.pow(1+i,h);
+        return {result, name:'CAPITAL INICIAL', symbol:'C₀', symbolic:'C₀ = Cₙ / (1+i)^h',
+          substitution:`C₀ = ${fmt(CN)} / (1+${fmt(i)})^${fmt(h)}`};
+      }
+      case 'i': {
+        if([CN,C0,h].some(isNaN)) return {error:'Ingresá Cₙ, C₀ y h para calcular i.'};
+        const result = Math.pow(CN/C0, 1/h)-1;
+        return {result, name:'TASA DE INTERÉS', symbol:'i', symbolic:'i = (Cₙ/C₀)^(1/h) − 1',
+          substitution:`i = (${fmt(CN)}/${fmt(C0)})^(1/${fmt(h)}) − 1`};
+      }
+      case 'I': {
+        if([C0,i,h].some(isNaN)) return {error:'Ingresá C₀, i y h para calcular I.'};
+        const result = C0*(Math.pow(1+i,h)-1);
+        return {result, name:'INTERÉS', symbol:'I', symbolic:'I = C₀ · [(1+i)^h − 1]',
+          substitution:`I = ${fmt(C0)} · [(1+${fmt(i)})^${fmt(h)} − 1]`};
+      }
+      case 'h': {
+        if([CN,C0,i].some(isNaN)) return {error:'Ingresá Cₙ, C₀ e i para calcular h.'};
+        const result = (Math.log(CN)-Math.log(C0))/Math.log(1+i);
+        return {result, name:'TIEMPO', symbol:'h', symbolic:'h = (log Cₙ − log C₀) / log(1+i)',
+          substitution:`h = (log ${fmt(CN)} − log ${fmt(C0)}) / log(1+${fmt(i)})`};
+      }
+    }
+  }
+
+  document.getElementById('int-calc').addEventListener('click', ()=>{
+    const target = document.getElementById('int-target').value;
+    const C0=num('int-C0'), CN=num('int-CN'), i=num('int-i'), I=num('int-I'), h=num('int-h');
+    const res = calcInteres(target, C0, CN, i, I, h);
+    renderResult('int-result', res, target==='i');
+  });
+
+  document.getElementById('int-clear').addEventListener('click', ()=>{
+    Object.values(intFieldMap).forEach(id=> document.getElementById(id).value = '');
+    updateIntDisabled();
+    const el = document.getElementById('int-result');
+    el.classList.remove('visible'); el.innerHTML='';
+  });
+
+  // ---------- MODULE 3: SISTEMAS DE AMORTIZACION ----------
+  function calcAmortizacion(system, S, TNA, n){
+    if(isNaN(S) || isNaN(TNA) || isNaN(n) || n < 1){
+      return {error:'Completá C₀ (S), la TNA y n (n ≥ 1) para generar la tabla.'};
+    }
+    n = Math.round(n);
+    const im = TNA*(30/365);
+    let rows = [{p:0, saldo:S, cuota:null, amort:null, interes:null}];
+    let balance = S;
+
+    if(system === 'frances'){
+      const Q = S*(im/(1-Math.pow(1+im, -n)));
+      for(let p=1; p<=n; p++){
+        const I_p = balance*im;
+        const T_p = Q - I_p;
+        balance = balance - T_p;
+        rows.push({p, saldo:balance, cuota:Q, amort:T_p, interes:I_p});
+      }
+      return {im, rows, constText:`Cuota constante: Q = C₀ · (i_m / (1-(1+i_m)^(-n))) = ${fmt(Q)}`};
+    }
+
+    if(system === 'aleman'){
+      const T = S/n;
+      for(let p=1; p<=n; p++){
+        const I_p = balance*im;
+        const Q_p = I_p + T;
+        balance = balance - T;
+        rows.push({p, saldo:balance, cuota:Q_p, amort:T, interes:I_p});
+      }
+      return {im, rows, constText:`Amortización constante: T = S / n = ${fmt(T)}`};
+    }
+
+    // ingles / británico
+    for(let p=1; p<n; p++){
+      const I_p = S*im;
+      rows.push({p, saldo:S, cuota:I_p, amort:0, interes:I_p});
+    }
+    const I_n = S*im;
+    rows.push({p:n, saldo:0, cuota:S+I_n, amort:S, interes:I_n});
+    return {im, rows, constText:`Interés constante cada período: I = S · i_m. La amortización total (S) se paga en la última cuota.`};
+  }
+
+  document.getElementById('amort-calc').addEventListener('click', ()=>{
+    const S = num('amort-S'), TNA = num('amort-TNA'), n = num('amort-n');
+    const res = calcAmortizacion(currentSystem, S, TNA, n);
+    const summaryEl = document.getElementById('amort-summary');
+    const tableWrap = document.getElementById('amort-table-wrap');
+
+    if(res.error){
+      summaryEl.innerHTML = `<div class="result-error">${res.error}</div>`;
+      summaryEl.classList.add('visible');
+      tableWrap.innerHTML = '';
+      return;
+    }
+
+    summaryEl.innerHTML = `
+      <div class="result-eyebrow">Resultado</div>
+      <div class="result-name">${systemNames[currentSystem]}</div>
+      <div class="result-formula">i_m = TNA · (30/365)</div>
+      <div class="result-sub">i_m = ${fmt(TNA)} · (30/365) = ${fmt(res.im,6)} (${pct(res.im,4)} mensual)</div>
+      <div class="result-value" style="font-size:15px;">${res.constText}</div>
+    `;
+    summaryEl.classList.add('visible');
+
+    let sumCuota=0, sumAmort=0, sumInteres=0;
+    const bodyRows = res.rows.map(r=>{
+      if(r.p>0){ sumCuota+=r.cuota; sumAmort+=r.amort; sumInteres+=r.interes; }
+      return `<tr class="${r.p===0?'row-initial':''}">
+        <td>${r.p}</td>
+        <td>${fmt(r.saldo,2)}</td>
+        <td>${r.cuota===null?'—':fmt(r.cuota,2)}</td>
+        <td>${r.amort===null?'—':fmt(r.amort,2)}</td>
+        <td>${r.interes===null?'—':fmt(r.interes,2)}</td>
+      </tr>`;
+    }).join('');
+
+    const totalRow = `<tr class="row-total">
+      <td>Total</td><td>—</td>
+      <td>${fmt(sumCuota,2)}</td>
+      <td>${fmt(sumAmort,2)}</td>
+      <td>${fmt(sumInteres,2)}</td>
+    </tr>`;
+
+    tableWrap.innerHTML = `
+      <table class="ledger-table">
+        <thead>
+          <tr><th>p</th><th>Saldo (S)</th><th>Cuota (Q)</th><th>Amortización (T)</th><th>Interés (I)</th></tr>
+        </thead>
+        <tbody>${bodyRows}${totalRow}</tbody>
+      </table>
+    `;
+  });
+
+  document.getElementById('amort-clear').addEventListener('click', ()=>{
+    ['amort-S','amort-TNA','amort-n'].forEach(id=> document.getElementById(id).value = '');
+    const summaryEl = document.getElementById('amort-summary');
+    summaryEl.classList.remove('visible'); summaryEl.innerHTML='';
+    document.getElementById('amort-table-wrap').innerHTML='';
+  });
+
+})();
+</script>
+</body>
+</html>
